@@ -55,6 +55,15 @@ export const DEFAULT_AI_CONFIG: AIConfig = {
   apiKey: '',
 };
 
+export function normalizeChatEndpoint(raw: string): string {
+  const cleaned = String(raw || '').trim().replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (/\/v1$/i.test(cleaned)) {
+    return `${cleaned}/chat/completions`;
+  }
+  return cleaned;
+}
+
 export async function enhanceMessageWithAI(params: {
   config: AIConfig;
   conn: Connection;
@@ -120,7 +129,8 @@ export async function enhanceMessageWithAI(params: {
   }
 
   // Direct browser fallback when backend is offline
-  if (!config.endpoint.trim()) {
+  const normalizedEndpoint = normalizeChatEndpoint(config.endpoint);
+  if (!normalizedEndpoint) {
     throw new Error('Please enter an AI endpoint URL in AI & Settings.');
   }
 
@@ -166,14 +176,14 @@ CANDIDATE (ME):
   const timeout = setTimeout(() => controller.abort(), 35000);
 
   try {
-    const res = await fetch(config.endpoint.trim(), {
+    const res = await fetch(normalizedEndpoint, {
       method: 'POST',
       headers,
       signal: controller.signal,
       body: JSON.stringify({
         model: config.model.trim() || undefined,
         temperature: 0.6,
-        max_tokens: 450,
+        max_tokens: 1000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },

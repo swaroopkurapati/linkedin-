@@ -59,11 +59,20 @@ const EMPTY_STATE = () => ({
   updatedAt: null,
 });
 
+function normalizeChatEndpoint(raw) {
+  const cleaned = String(raw || '').trim().replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (/\/v1$/i.test(cleaned)) {
+    return `${cleaned}/chat/completions`;
+  }
+  return cleaned;
+}
+
 function getServerAIConfig() {
   const rawProvider = String(process.env.AI_PROVIDER || 'ollama').toLowerCase().trim();
   const provider = PROVIDER_DEFAULTS[rawProvider] ? rawProvider : 'custom';
   const preset = PROVIDER_DEFAULTS[provider];
-  const endpoint = (process.env.AI_ENDPOINT || preset.endpoint || '').trim();
+  const endpoint = normalizeChatEndpoint(process.env.AI_ENDPOINT || preset.endpoint || '');
   const model = (process.env.AI_MODEL || preset.model || '').trim();
   const apiKey = (process.env.AI_API_KEY || '').trim();
   const configured = Boolean(endpoint) && (!preset.requiresKey || Boolean(apiKey));
@@ -251,7 +260,7 @@ app.post('/api/ai/enhance', async (req, res) => {
   const useOverride = override && typeof override === 'object' && (override.endpoint || override.apiKey);
 
   const provider = useOverride && override.provider ? String(override.provider) : serverCfg.provider;
-  const endpoint = String((useOverride && override.endpoint) || serverCfg.endpoint || '').trim();
+  const endpoint = normalizeChatEndpoint((useOverride && override.endpoint) || serverCfg.endpoint || '');
   const model = String((useOverride && override.model) || serverCfg.model || '').trim();
   const apiKey = String((useOverride && override.apiKey) || serverCfg.apiKey || '').trim();
 
@@ -312,7 +321,7 @@ CANDIDATE (ME):
       body: JSON.stringify({
         model: model || undefined,
         temperature: 0.6,
-        max_tokens: 550,
+        max_tokens: 1200,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
