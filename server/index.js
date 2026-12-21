@@ -287,10 +287,14 @@ app.post('/api/ai/enhance', async (req, res) => {
 
   const systemPrompt = `You write genuine, concise, non-salesy job referral outreach messages.
 Return ONLY valid JSON with keys: "subject" (string, empty for LinkedIn DM) and "body" (string).
+The JSON must be complete and valid — do not truncate or cut off mid-sentence.
 Do NOT invent fake shared experiences, fake job IDs, or fake claims about the recipient actively hiring.
+If a detail is missing, write naturally without it rather than fabricating.
 ${lengthHint}`;
 
   const userPrompt = `Draft a personalized ${isEmail ? 'email' : 'LinkedIn DM'} (${templateId || 'linkedin_referral'}) asking for a referral or guidance on relevant openings.
+
+Write a warm, specific, low-pressure message that references the recipient's actual role and company. Keep it human and conversational — avoid buzzwords, hype, and overly formal language. Do not claim the recipient is hiring unless stated.
 
 RECIPIENT:
 - Name: ${connection.fullName}
