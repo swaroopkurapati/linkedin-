@@ -149,7 +149,20 @@ export const OutreachDrawer: React.FC<OutreachDrawerProps> = ({
       setDraftSource('ai');
       flashNotice('Enhanced with AI! Review before sending.');
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'AI enhancement failed.');
+      const message = err instanceof Error ? err.message : 'AI enhancement failed.';
+      const isEmptyResponse = /empty/i.test(message);
+      if (isEmptyResponse) {
+        // Fall back to the local template draft instead of blocking the user.
+        const enriched: Connection = { ...connection, targetJobTitle, targetJobLink };
+        const gen = generateDraftFromTemplate(selectedTemplate, enriched, resume);
+        setChannel(gen.channel);
+        if (channel === 'email') setSubject(gen.subject);
+        setBody(gen.body);
+        setDraftSource('template');
+        flashNotice('AI returned empty — using local template.');
+      } else {
+        setAiError(message);
+      }
     } finally {
       setAiBusy(false);
     }
